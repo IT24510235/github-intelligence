@@ -1,0 +1,187 @@
+/* Theme variables & Custom Styles */
+:root {
+    --glass-bg: rgba(15, 23, 42, 0.45);
+    --glass-border: rgba(255, 255, 255, 0.05);
+    --glass-glow: rgba(99, 102, 241, 0.05);
+}
+
+/* Base custom modifications */
+body {
+    background-image: 
+        radial-gradient(at 0% 0%, rgba(30, 27, 75, 0.4) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(15, 23, 42, 0.6) 0px, transparent 50%);
+    background-attachment: fixed;
+}
+
+/* Glassmorphism Card Style */
+.glass-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: 1.5rem;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-card:hover {
+    border-color: rgba(99, 102, 241, 0.2);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3), 0 0 20px var(--glass-glow);
+    transform: translateY(-2px);
+}
+
+/* Keyframes for animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-in {
+    animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom Webkit scrollbar for premium feel */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #090d16;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #1e293b;
+    border-radius: 9999px;
+    border: 2px solid #090d16;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #334155;
+}
+
+/* Print Styling for PDF Export */
+@media print {
+    /* Hide search forms, navigation controls, collapsible inputs and modal dialogs */
+    .navbar-main,
+    .hero-section,
+    .mode-selector-area,
+    .search-form-section,
+    #loadingOverlay,
+    #authModal,
+    #historySidebar,
+    #toggleTokenBtn,
+    #exportBtn,
+    #shareBtn,
+    #authBtn,
+    #loggedInUserControls,
+    a[target="_blank"] {
+        display: none !important;
+    }
+
+    /* Reset background colors and text colors for ink saving */
+    body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        background-image: none !important;
+        font-size: 12pt !important;
+        line-height: 1.5 !important;
+    }
+
+    main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    /* Format results to print clean layout */
+    #results {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    #profileContainer {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 20px !important;
+        page-break-after: avoid !important;
+    }
+
+    /* Convert glassmorphic cards to neat print cards */
+    .glass-card {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border-radius: 8px !important;
+        padding: 15px !important;
+        margin-bottom: 20px !important;
+        page-break-inside: avoid !important;
+    }
+
+    /* Titles and subheadings */
+    h1, h2, h3, h4 {
+        color: #0f172a !important;
+        page-break-after: avoid !important;
+    }
+
+    /* Progress bar styling */
+    .bg-white\/10 {
+        background-color: #e2e8f0 !important;
+    }
+    
+    .bg-gradient-to-r,
+    .bg-indigo-600 {
+        background-color: #4f46e5 !important;
+        background-image: none !important;
+    }
+
+    /* Skills list tags */
+    .bg-white\/10 {
+        background-color: #f1f5f9 !important;
+        color: #334155 !important;
+        border: 1px solid #e2e8f0 !important;
+    }
+
+    /* Grids & columns adjustments */
+    .grid {
+        display: grid !important;
+    }
+    
+    .grid-cols-1 {
+        grid-template-columns: 1fr !important;
+    }
+    
+    .lg\:grid-cols-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 20px !important;
+    }
+
+    .lg\:col-span-2 {
+        grid-column: span 2 / span 2 !important;
+    }
+}

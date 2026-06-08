@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Intelligence | Developer Analytics Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #0a0a0a; min-height: 100vh; }
+        
+        /* Bigger cards */
+        .card { 
+            background: #111111; 
+            border: 1px solid #222222; 
+            border-radius: 1.5rem; 
+            transition: all 0.2s ease; 
+            padding: 1.75rem;
+        }
+        .card:hover { border-color: #333333; }
+        
+        /* Bigger buttons */
+        .btn-primary { 
+            background: #3b82f6; 
+            transition: all 0.2s ease; 
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+        }
+        .btn-primary:hover { background: #2563eb; transform: translateY(-1px); }
+        .btn-secondary { background: #1f2937; transition: all 0.2s ease; padding: 0.6rem 1.2rem; }
+        .btn-secondary:hover { background: #374151; }
+        
+        /* Bigger input */
+        input { 
+            padding: 1rem 1.25rem !important; 
+            font-size: 1rem !important;
+        }
+        
+        /* Bigger stat numbers */
+        .stat-number { 
+            font-size: 2.5rem !important; 
+            font-weight: 800 !important;
+        }
+        
+        /* Bigger section spacing */
+        .section-spacing { margin-bottom: 2rem; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
+        
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner { width: 50px; height: 50px; border: 3px solid #1f2937; border-top-color: #3b82f6; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #1a1a1a; border-radius: 5px; }
+        ::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 5px; }
+        
+        .tab-active { border-bottom: 3px solid #3b82f6; color: #3b82f6; }
+        
+        /* Bigger stat cards */
+        .stat-card {
+            padding: 1.5rem !important;
+        }
+        
+        /* Bigger repo cards */
+        .repo-item {
+            padding: 1.25rem !important;
+        }
+        
+        /* Print styles */
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+            .card { 
+                background: white !important; 
+                border: 1px solid #ddd !important;
+                box-shadow: none !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                padding: 1.5rem !important;
+            }
+            .stat-number { font-size: 2rem !important; }
+        }
+    </style>
+</head>
+<body class="text-white">
+    <!-- Navigation -->
+    <nav class="no-print bg-black/80 border-b border-gray-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-3">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <i class="fab fa-github text-blue-500 text-2xl"></i>
+                    <span class="text-2xl font-semibold text-white">GitHub Intelligence</span>
+                    <span class="text-xs bg-blue-600 px-3 py-1 rounded-full">Pro</span>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button id="exportPdfBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm transition font-medium">
+                        <i class="fas fa-file-pdf mr-2"></i> PDF Report
+                    </button>
+                    <button id="printBtn" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm transition font-medium">
+                        <i class="fas fa-print mr-2"></i> Print
+                    </button>
+                    <button id="exportJsonBtn" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm transition font-medium">
+                        <i class="fas fa-download mr-2"></i> JSON
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mode Tabs -->
+    <div class="no-print max-w-7xl mx-auto px-6 mt-8">
+        <div class="flex gap-6 border-b border-gray-800">
+            <button id="singleModeTab" class="tab-btn px-6 py-3 text-gray-400 hover:text-white transition text-base font-medium">🔍 Single Profile</button>
+            <button id="compareModeTab" class="tab-btn px-6 py-3 text-gray-400 hover:text-white transition text-base font-medium">⚖️ Compare Developers</button>
+        </div>
+    </div>
+
+    <!-- Single Profile Mode -->
+    <div id="singleMode" class="mode-container">
+        <div class="text-center py-16 px-6">
+            <h1 class="text-5xl md:text-6xl font-bold mb-4">GitHub <span class="text-blue-500">Intelligence</span></h1>
+            <p class="text-gray-400 text-xl max-w-2xl mx-auto">Advanced analytics, rankings, and insights - beyond the profile page</p>
+        </div>
+
+        <div class="max-w-3xl mx-auto px-6 mb-10">
+            <div class="card p-8">
+                <div class="mb-6">
+                    <label class="block text-base font-medium text-gray-300 mb-3"><i class="fab fa-github mr-2 text-blue-500"></i>GitHub Username</label>
+                    <input type="text" id="usernameInput" placeholder="e.g., gaearon, octocat, torvalds" class="w-full px-5 py-4 bg-gray-900 border border-gray-700 rounded-xl focus:outline-none focus:border-blue-500 text-white placeholder-gray-500 text-base">
+                </div>
+                <div class="mb-6">
+                    <label class="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
+                        <input type="checkbox" id="useTokenCheckbox" class="rounded accent-blue-500 w-4 h-4">
+                        <span>Use GitHub Token (Higher Rate Limit - 5000 req/hr)</span>
+                    </label>
+                    <input type="password" id="githubToken" placeholder="ghp_xxxxxxxxxxxx" class="hidden mt-3 w-full px-4 py-3 bg-gray-900 border border-gray-700 rounded-lg focus:outline-none focus:border-blue-500">
+                    <p class="text-xs text-gray-500 mt-2"><i class="fas fa-info-circle mr-1"></i>Without token: 60 req/hr | With token: 5000 req/hr</p>
+                </div>
+                <button id="analyzeBtn" class="btn-primary w-full py-4 rounded-xl font-semibold text-white transition text-lg"><i class="fas fa-chart-line mr-2"></i> Analyze Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Compare Mode -->
+    <div id="compareMode" class="mode-container hidden">
+        <div class="text-center py-16 px-6">
+            <h1 class="text-5xl md:text-6xl font-bold mb-4">Compare <span class="text-blue-500">Developers</span></h1>
+            <p class="text-gray-400 text-xl max-w-2xl mx-auto">Side-by-side comparison of any two GitHub users</p>
+        </div>
+
+        <div class="max-w-5xl mx-auto px-6 mb-10">
+            <div class="card p-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <label class="block text-base font-medium text-gray-300 mb-3"><i class="fab fa-github mr-2 text-blue-500"></i>Developer A</label>
+                        <input type="text" id="compareAInput" placeholder="e.g., gaearon" class="w-full px-5 py-4 bg-gray-900 border border-gray-700 rounded-xl focus:outline-none focus:border-blue-500 text-white placeholder-gray-500 text-base">
+                    </div>
+                    <div>
+                        <label class="block text-base font-medium text-gray-300 mb-3"><i class="fab fa-github mr-2 text-blue-500"></i>Developer B</label>
+                        <input type="text" id="compareBInput" placeholder="e.g., torvalds" class="w-full px-5 py-4 bg-gray-900 border border-gray-700 rounded-xl focus:outline-none focus:border-blue-500 text-white placeholder-gray-500 text-base">
+                    </div>
+                </div>
+                <button id="compareBtn" class="btn-primary w-full mt-6 py-4 rounded-xl font-semibold text-white transition text-lg"><i class="fas fa-balance-scale mr-2"></i> Compare Developers</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden items-center justify-center">
+        <div class="card p-10 text-center">
+            <div class="spinner mx-auto mb-5"></div>
+            <p id="loadingText" class="text-gray-300 text-lg">Fetching data...</p>
+        </div>
+    </div>
+
+    <!-- Single Profile Results -->
+    <div id="results" class="max-w-7xl mx-auto px-6 pb-12 hidden">
+        <div id="reportHeader" class="text-center mb-8 hidden">
+            <h1 class="text-4xl font-bold">GitHub Intelligence Report</h1>
+            <p class="text-gray-400 text-base mt-2">Generated on <span id="reportDate"></span></p>
+        </div>
+        
+        <!-- Profile Card - Bigger -->
+        <div id="profileCard" class="card p-8 mb-8 animate-fade-in"></div>
+        
+        <!-- Stats Grid - Bigger numbers -->
+        <div id="statsGrid" class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8"></div>
+        
+        <!-- Rankings + Health -->
+        <div id="rankingsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8"></div>
+        
+        <!-- Charts -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div id="languageChart" class="card p-6"></div>
+            <div id="activityChart" class="card p-6"></div>
+        </div>
+        
+        <!-- AI Insights -->
+        <div id="aiInsights" class="card p-8 mb-8 animate-fade-in"></div>
+        
+        <!-- Interview Questions -->
+        <div id="interviewQuestions" class="card p-8 mb-8 animate-fade-in"></div>
+        
+        <!-- Repositories -->
+        <div id="reposSection" class="card p-8 animate-fade-in"></div>
+        
+        <div id="reportFooter" class="text-center text-gray-500 text-sm mt-8 hidden">
+            <p>GitHub Intelligence Report • Data fetched live from GitHub API</p>
+        </div>
+    </div>
+
+    <!-- Compare Results -->
+    <div id="compareResults" class="max-w-7xl mx-auto px-6 pb-12 hidden">
+        <div id="compareReportHeader" class="text-center mb-8 hidden">
+            <h1 class="text-4xl font-bold">GitHub Comparison Report</h1>
+            <p class="text-gray-400 text-base mt-2">Generated on <span id="compareReportDate"></span></p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8" id="compareContainer"></div>
+        <div id="compareInsights" class="card p-8"></div>
+        <div id="compareReportFooter" class="text-center text-gray-500 text-sm mt-8 hidden">
+            <p>GitHub Intelligence Report • Data fetched live from GitHub API</p>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const singleModeTab = document.getElementById('singleModeTab');
+        const compareModeTab = document.getElementById('compareModeTab');
+        const singleMode = document.getElementById('singleMode');
+        const compareMode = document.getElementById('compareMode');
+        const usernameInput = document.getElementById('usernameInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const compareBtn = document.getElementById('compareBtn');
+        const compareAInput = document.getElementById('compareAInput');
+        const compareBInput = document.getElementById('compareBInput');
+        const resultsDiv = document.getElementById('results');
+        const compareResults = document.getElementById('compareResults');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingText = document.getElementById('loadingText');
+        const useTokenCheckbox = document.getElementById('useTokenCheckbox');
+        const githubToken = document.getElementById('githubToken');
+        const exportPdfBtn = document.getElementById('exportPdfBtn');
+        const exportJsonBtn = document.getElementById('exportJsonBtn');
+        const printBtn = document.getElementById('printBtn');
+        
+        let currentData = null;
+        let currentCompareData = null;
+        let languageChart = null;
+        let activityChart = null;
+        let isCompareMode = false;
+        
+        // Tab switching
+        singleModeTab.addEventListener('click', () => {
+            singleModeTab.classList.add('tab-active');
+            compareModeTab.classList.remove('tab-active');
+            singleMode.classList.remove('hidden');
+            compareMode.classList.add('hidden');
+            resultsDiv.classList.add('hidden');
+            compareResults.classList.add('hidden');
+            isCompareMode = false;
+        });
+        
+        compareModeTab.addEventListener('click', () => {
+            compareModeTab.classList.add('tab-active');
+            singleModeTab.classList.remove('tab-active');
+            compareMode.classList.remove('hidden');
+            singleMode.classList.add('hidden');
+            resultsDiv.classList.add('hidden');
+            compareResults.classList.add('hidden');
+            isCompareMode = true;
+        });
+        
+        useTokenCheckbox.addEventListener('change', (e) => { githubToken.classList.toggle('hidden', !e.target.checked); });
+        usernameInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') analyzeProfile(); });
+        analyzeBtn.addEventListener('click', analyzeProfile);
+        compareBtn.addEventListener('click', compareProfiles);
+        
+        // PDF Export
+        exportPdfBtn.addEventListener('click', () => {
+            if (isCompareMode && currentCompareData) {
+                generatePDF('compareResults', 'github-comparison-report');
+            } else if (!isCompareMode && currentData) {
+                generatePDF('results', `github-report-${currentData.user.login}`);
+            } else {
+                alert('No data to export. Analyze a profile first.');
+            }
+        });
+        
+        printBtn.addEventListener('click', () => {
+            if (isCompareMode && currentCompareData) {
+                printElement('compareResults');
+            } else if (!isCompareMode && currentData) {
+                printElement('results');
+            } else {
+                alert('No data to print. Analyze a profile first.');
+            }
+        });
+        
+        exportJsonBtn.addEventListener('click', () => {
+            if (isCompareMode && currentCompareData) {
+                downloadJSON(currentCompareData, 'github-comparison');
+            } else if (!isCompareMode && currentData) {
+                downloadJSON(currentData, `github-${currentData.user.login}`);
+            } else {
+                alert('No data to export. Analyze a profile first.');
+            }
+        });
+        
+        function generatePDF(elementId, filename) {
+            const element = document.getElementById(elementId);
+            if (!element) return;
+            
+            if (elementId === 'results') {
+                document.getElementById('reportHeader')?.classList.remove('hidden');
+                document.getElementById('reportFooter')?.classList.remove('hidden');
+                document.getElementById('reportDate').innerText = new Date().toLocaleString();
+            } else {
+                document.getElementById('compareReportHeader')?.classList.remove('hidden');
+                document.getElementById('compareReportFooter')?.classList.remove('hidden');
+                document.getElementById('compareReportDate').innerText = new Date().toLocaleString();
+            }
+            
+            const opt = {
+                margin: [0.5, 0.5, 0.5, 0.5],
+                filename: `${filename}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, logging: false },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+                if (elementId === 'results') {
+                    document.getElementById('reportHeader')?.classList.add('hidden');
+                    document.getElementById('reportFooter')?.classList.add('hidden');
+                } else {
+                    document.getElementById('compareReportHeader')?.classList.add('hidden');
+                    document.getElementById('compareReportFooter')?.classList.add('hidden');
+                }
+            });
+        }
+        
+        function printElement(elementId) {
+            const printContent = document.getElementById(elementId).cloneNode(true);
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>GitHub Intelligence Report</title>
+                    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+                    <style>
+                        * { font-family: 'Inter', sans-serif; margin: 0; padding: 0; box-sizing: border-box; }
+                        body { padding: 30px; background: white; }
+                        .card { background: white; border: 1px solid #ddd; border-radius: 16px; padding: 24px; margin-bottom: 24px; break-inside: avoid; }
+                        .grid { display: block; }
+                        .grid > div { margin-bottom: 16px; }
+                        .text-center { text-align: center; }
+                        .text-blue-400, .text-blue-500 { color: #2563eb; }
+                        .text-gray-400, .text-gray-500 { color: #666; }
+                        h1 { font-size: 32px; margin-bottom: 16px; }
+                        h2 { font-size: 24px; margin-bottom: 12px; }
+                        h3 { font-size: 20px; margin-bottom: 12px; }
+                        p { margin-bottom: 8px; line-height: 1.5; }
+                        canvas { max-width: 100%; height: auto; margin: 16px 0; }
+                        .flex { display: flex; gap: 16px; flex-wrap: wrap; }
+                        .stat-number { font-size: 36px; font-weight: bold; }
+                        .mb-4 { margin-bottom: 16px; }
+                        .mb-6 { margin-bottom: 24px; }
+                        .mt-2 { margin-top: 8px; }
+                        .mt-4 { margin-top: 16px; }
+                        .p-4 { padding: 16px; }
+                        .p-6 { padding: 24px; }
+                        .rounded-lg { border-radius: 12px; }
+                        .border-b { border-bottom: 1px solid #ddd; }
+                        .pb-3 { padding-bottom: 12px; }
+                        .no-print { display: none; }
+                    </style>
+                </head>
+                <body>
+                    ${printContent.outerHTML}
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+            printWindow.close();
+        }
+        
+        function downloadJSON(data, filename) {
+            const dataStr = JSON.stringify(data, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${filename}-report.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        async function analyzeProfile() {
+            const username = usernameInput.value.trim();
+            if (!username) { alert('Please enter a GitHub username'); return; }
+            
+            showLoading(true);
+            resultsDiv.classList.add('hidden');
+            
+            try {
+                updateLoadingText(`Fetching GitHub data for @${username}...`);
+                const data = await fetchGitHubProfile(username);
+                currentData = data;
+                
+                updateLoadingText('Generating charts...');
+                renderProfile(data);
+                renderStats(data);
+                renderRankings(data);
+                renderLanguageChart(data);
+                renderActivityChart(data);
+                renderAIInsights(data);
+                renderInterviewQuestions(data);
+                renderRepositories(data);
+                
+                resultsDiv.classList.remove('hidden');
+            } catch (err) {
+                alert('Error: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        async function compareProfiles() {
+            const usernameA = compareAInput.value.trim();
+            const usernameB = compareBInput.value.trim();
+            
+            if (!usernameA || !usernameB) { alert('Please enter both usernames'); return; }
+            
+            showLoading(true);
+            compareResults.classList.add('hidden');
+            
+            try {
+                updateLoadingText(`Fetching ${usernameA}...`);
+                const dataA = await fetchGitHubProfile(usernameA);
+                updateLoadingText(`Fetching ${usernameB}...`);
+                const dataB = await fetchGitHubProfile(usernameB);
+                
+                currentCompareData = { userA: dataA, userB: dataB };
+                renderCompareProfiles(dataA, dataB);
+                renderCompareInsights(dataA, dataB);
+                
+                compareResults.classList.remove('hidden');
+            } catch (err) {
+                alert('Error: ' + err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        async function fetchGitHubProfile(username) {
+            const token = useTokenCheckbox.checked ? githubToken.value.trim() : null;
+            const headers = token ? { 'Authorization': `token ${token}` } : {};
+            
+            const userResponse = await fetch(`https://api.github.com/users/${username}`, { headers });
+            if (userResponse.status === 404) throw new Error(`User "${username}" not found`);
+            if (userResponse.status === 403) throw new Error('Rate limit exceeded. Add a GitHub token or wait an hour.');
+            if (!userResponse.ok) throw new Error(`API error: ${userResponse.status}`);
+            const userData = await userResponse.json();
+            
+            const reposResponse = await fetch(`https://api.github.com/users/${username}/repos?per_page=100&sort=updated`, { headers });
+            const reposData = await reposResponse.json();
+            
+            const languages = {};
+            let totalStars = 0;
+            reposData.forEach(repo => {
+                if (repo.language) languages[repo.language] = (languages[repo.language] || 0) + 1;
+                totalStars += repo.stargazers_count;
+            });
+            const topLanguage = Object.keys(languages).sort((a, b) => languages[b] - languages[a])[0] || 'Unknown';
+            
+            const now = new Date();
+            const monthlyActivity = Array(12).fill(0);
+            reposData.forEach(repo => {
+                const updatedAt = new Date(repo.updated_at);
+                const monthDiff = (now.getFullYear() - updatedAt.getFullYear()) * 12 + (now.getMonth() - updatedAt.getMonth());
+                if (monthDiff >= 0 && monthDiff < 12) {
+                    monthlyActivity[11 - monthDiff]++;
+                }
+            });
+            
+            let recentActivity = 0;
+            reposData.forEach(repo => {
+                const updatedAt = new Date(repo.updated_at);
+                const monthsDiff = (now - updatedAt) / (1000 * 60 * 60 * 24 * 30);
+                if (monthsDiff < 1) recentActivity += 3;
+                else if (monthsDiff < 3) recentActivity += 2;
+                else if (monthsDiff < 6) recentActivity += 1;
+            });
+            const activityScore = reposData.length > 0 ? Math.min(100, Math.round((recentActivity / (reposData.length * 3)) * 100)) : 0;
+            
+            let healthScore = 0;
+            reposData.forEach(repo => {
+                const pushedAt = new Date(repo.pushed_at);
+                const daysDiff = (now - pushedAt) / (1000 * 60 * 60 * 24);
+                if (daysDiff < 30) healthScore += 3;
+                else if (daysDiff < 90) healthScore += 2;
+                else if (daysDiff < 180) healthScore += 1;
+            });
+            const healthPercent = reposData.length > 0 ? Math.min(100, Math.round((healthScore / (reposData.length * 3)) * 100)) : 0;
+            
+            let healthStatus = '💤 Low Activity';
+            if (healthPercent >= 70) healthStatus = '🔥 Very Active';
+            else if (healthPercent >= 40) healthStatus = '📈 Moderately Active';
+            
+            const avgFollowers = 50, avgRepos = 15, avgStars = 20;
+            const followerPercentile = Math.min(100, (userData.followers / avgFollowers) * 100);
+            const repoPercentile = Math.min(100, (userData.public_repos / avgRepos) * 100);
+            const starPercentile = Math.min(100, (totalStars / avgStars) * 100);
+            const overallPercentile = Math.round((followerPercentile + repoPercentile + starPercentile) / 3);
+            
+            let rankLabel = 'Getting Started';
+            if (overallPercentile >= 80) rankLabel = '🏆 Top 10% Developer';
+            else if (overallPercentile >= 60) rankLabel = '⭐ Top 25% Developer';
+            else if (overallPercentile >= 40) rankLabel = '📊 Average Developer';
+            
+            return {
+                user: userData,
+                repos: reposData.slice(0, 10),
+                languages,
+                monthlyActivity,
+                topLanguage,
+                totalStars,
+                activityScore,
+                healthScore: healthPercent,
+                healthStatus,
+                overallPercentile,
+                rankLabel,
+                interviewQuestions: generateInterviewQuestions(reposData, topLanguage),
+                aiInsights: generateAIInsights(userData, topLanguage, totalStars, activityScore, healthPercent, overallPercentile)
+            };
+        }
+        
+        function generateInterviewQuestions(repos, topLanguage) {
+            const questions = [];
+            if (repos.length > 0) {
+                const topRepo = repos.sort((a, b) => b.stargazers_count - a.stargazers_count)[0];
+                questions.push(`Tell me about your project "${topRepo.name}". What problem does it solve?`);
+                questions.push(`What was the most challenging technical problem you solved in ${topRepo.name}?`);
+            }
+            const langQuestions = {
+                'Python': 'How do you handle async operations, memory management, and type hints in Python?',
+                'JavaScript': 'Explain closures, promises, async/await, and how you\'ve used them.',
+                'TypeScript': 'How do you use TypeScript interfaces vs types? Share a real example.',
+                'Java': 'Explain OOP principles with concrete examples from your code.',
+                'Go': 'How do you handle concurrency with goroutines and channels?',
+                'React': 'Explain your component architecture, state management, and hooks strategy.',
+                'HTML/CSS': 'How do you ensure accessibility and responsive design?'
+            };
+            if (langQuestions[topLanguage]) questions.push(langQuestions[topLanguage]);
+            questions.push('How do you approach code reviews, testing, and CI/CD?');
+            questions.push('Describe your development workflow from idea to production deployment.');
+            return questions.slice(0, 5);
+        }
+        
+        function generateAIInsights(user, topLanguage, totalStars, activityScore, healthScore, percentile) {
+            let experienceLevel = user.public_repos > 50 ? 'Senior' : user.public_repos > 20 ? 'Mid-Level' : user.public_repos > 5 ? 'Junior' : 'Entry Level';
+            let wouldHire = percentile >= 70 ? '✅ Strong Yes - Top candidate, schedule interview' : percentile >= 40 ? '📋 Yes - Good potential, worth interviewing' : '⏳ Consider for junior/internship roles';
+            let bestRole = `${topLanguage} Developer`;
+            if (topLanguage === 'Python') bestRole += ' (Backend/Data Engineering)';
+            else if (topLanguage === 'JavaScript' || topLanguage === 'TypeScript') bestRole += ' (Frontend/Full-stack)';
+            else if (topLanguage === 'Java') bestRole += ' (Enterprise/Android)';
+            
+            let strengths = [];
+            if (user.public_repos > 20) strengths.push(`📁 Strong portfolio with ${user.public_repos} repositories`);
+            if (totalStars > 100) strengths.push(`⭐ Community recognized: ${totalStars} total stars`);
+            if (user.followers > 50) strengths.push(`👥 Industry influence: ${user.followers} followers`);
+            if (activityScore > 70) strengths.push(`⚡ Highly active - recent commits visible`);
+            if (strengths.length === 0) strengths.push('📚 Building portfolio - shows initiative and learning consistency');
+            
+            let weaknesses = [];
+            if (user.public_repos < 5) weaknesses.push('Limited repository count - need more project samples');
+            if (totalStars < 10) weaknesses.push('Low community engagement - projects not gaining traction');
+            if (activityScore < 40) weaknesses.push('Inactivity detected - may be disengaged or busy');
+            if (!user.bio) weaknesses.push('Missing bio - recruiters want to understand your focus');
+            if (weaknesses.length === 0) weaknesses.push('No major red flags - solid candidate overall');
+            
+            return {
+                summary: `${user.name || user.login} is a ${topLanguage} developer with ${user.public_repos} repositories and ${totalStars} total stars. ${percentile >= 70 ? 'This places them in the top tier of GitHub users.' : 'Room for growth but showing consistent effort.'}`,
+                experienceLevel,
+                wouldHire,
+                bestRole,
+                strengths,
+                weaknesses,
+                uniqueInsight: user.bio ? `"${user.bio.substring(0, 120)}${user.bio.length > 120 ? '...' : ''}"` : 'No bio provided - adding one helps recruiters understand your technical focus'
+            };
+        }
+        
+        function renderLanguageChart(data) {
+            const labels = Object.keys(data.languages).slice(0, 8);
+            const values = Object.values(data.languages).slice(0, 8);
+            
+            if (languageChart) languageChart.destroy();
+            
+            document.getElementById('languageChart').innerHTML = '<h3 class="text-xl font-semibold mb-4"><i class="fas fa-chart-pie text-blue-500 mr-2"></i>Language Distribution</h3><canvas id="langChartCanvas" style="max-height: 280px;"></canvas>';
+            
+            const canvas = document.getElementById('langChartCanvas');
+            languageChart = new Chart(canvas, {
+                type: 'bar',
+                data: { labels, datasets: [{ label: 'Number of Repositories', data: values, backgroundColor: '#3b82f6', borderRadius: 8 }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#9ca3af', font: { size: 12 } } } }, scales: { y: { ticks: { color: '#9ca3af' } }, x: { ticks: { color: '#9ca3af' } } } }
+            });
+        }
+        
+        function renderActivityChart(data) {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const currentMonth = new Date().getMonth();
+            const last6Months = [];
+            for (let i = 5; i >= 0; i--) {
+                let monthIndex = currentMonth - i;
+                if (monthIndex < 0) monthIndex += 12;
+                last6Months.push(months[monthIndex]);
+            }
+            const activityData = data.monthlyActivity.slice(-6);
+            
+            if (activityChart) activityChart.destroy();
+            
+            document.getElementById('activityChart').innerHTML = '<h3 class="text-xl font-semibold mb-4"><i class="fas fa-chart-line text-blue-500 mr-2"></i>Activity Trend (Last 6 Months)</h3><canvas id="activityChartCanvas" style="max-height: 280px;"></canvas>';
+            
+            const canvas = document.getElementById('activityChartCanvas');
+            activityChart = new Chart(canvas, {
+                type: 'line',
+                data: { labels: last6Months, datasets: [{ label: 'Repository Updates', data: activityData, borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', fill: true, tension: 0.3, borderWidth: 3, pointRadius: 5, pointHoverRadius: 7 }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#9ca3af', font: { size: 12 } } } }, scales: { y: { ticks: { color: '#9ca3af' } }, x: { ticks: { color: '#9ca3af' } } } }
+            });
+        }
+        
+        function renderProfile(data) {
+            const user = data.user;
+            document.getElementById('profileCard').innerHTML = `
+                <div class="flex flex-col md:flex-row gap-8 items-start md:items-center">
+                    <img src="${user.avatar_url}" class="w-28 h-28 md:w-32 md:h-32 rounded-full border-4 border-blue-500" alt="${user.login}">
+                    <div class="flex-1">
+                        <h2 class="text-3xl md:text-4xl font-bold mb-2">${escapeHtml(user.name || user.login)}</h2>
+                        <p class="text-gray-400 text-lg">@${user.login}</p>
+                        <p class="text-gray-300 mt-3 text-base">${escapeHtml(user.bio || 'No bio provided')}</p>
+                        <div class="flex flex-wrap gap-6 mt-4 text-sm text-gray-400">
+                            <span><i class="fas fa-map-marker-alt mr-2"></i> ${escapeHtml(user.location || 'Location not specified')}</span>
+                            <span><i class="fas fa-calendar mr-2"></i> Joined ${new Date(user.created_at).getFullYear()}</span>
+                            <a href="${user.html_url}" target="_blank" class="text-blue-400 hover:text-blue-300"><i class="fab fa-github mr-2"></i> View Profile →</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderStats(data) {
+            const user = data.user;
+            document.getElementById('statsGrid').innerHTML = `
+                <div class="card stat-card text-center"><div class="stat-number text-blue-400">${user.public_repos}</div><div class="text-gray-400 text-sm mt-2">Total Repositories</div></div>
+                <div class="card stat-card text-center"><div class="stat-number text-blue-400">${user.followers}</div><div class="text-gray-400 text-sm mt-2">Followers</div></div>
+                <div class="card stat-card text-center"><div class="stat-number text-blue-400">${user.following}</div><div class="text-gray-400 text-sm mt-2">Following</div></div>
+                <div class="card stat-card text-center"><div class="stat-number text-blue-400">${data.totalStars}</div><div class="text-gray-400 text-sm mt-2">Total Stars Received</div></div>
+            `;
+        }
+        
+        function renderRankings(data) {
+            document.getElementById('rankingsGrid').innerHTML = `
+                <div class="card p-6"><h3 class="text-xl font-semibold mb-4"><i class="fas fa-chart-line text-blue-500 mr-2"></i>Developer Ranking</h3><div class="text-2xl font-bold text-blue-400 mb-3">${data.rankLabel}</div><div class="mt-3"><div class="flex justify-between text-sm mb-2"><span>Percentile vs All GitHub Users</span><span class="font-bold">${data.overallPercentile}/100</span></div><div class="w-full bg-gray-800 rounded-full h-3"><div class="bg-blue-500 h-3 rounded-full" style="width: ${data.overallPercentile}%"></div></div></div><p class="text-xs text-gray-500 mt-3"><i class="fas fa-info-circle mr-1"></i> Compared to GitHub averages (50 followers, 15 repos, 20 stars)</p></div>
+                <div class="card p-6"><h3 class="text-xl font-semibold mb-4"><i class="fas fa-heartbeat text-green-500 mr-2"></i>Activity Health</h3><div class="text-xl mb-3">${data.healthStatus}</div><div class="mt-3"><div class="flex justify-between text-sm mb-2"><span>Health Score (Commit Recency)</span><span>${data.healthScore}/100</span></div><div class="w-full bg-gray-800 rounded-full h-3"><div class="bg-green-500 h-3 rounded-full" style="width: ${data.healthScore}%"></div></div></div><div class="mt-4"><div class="flex justify-between text-sm mb-2"><span>Activity Score (Update Frequency)</span><span>${data.activityScore}/100</span></div><div class="w-full bg-gray-800 rounded-full h-3"><div class="bg-yellow-500 h-3 rounded-full" style="width: ${data.activityScore}%"></div></div></div><p class="text-xs text-gray-500 mt-3"><i class="fas fa-clock mr-1"></i> Based on recent commits and repository updates</p></div>
+            `;
+        }
+        
+        function renderAIInsights(data) {
+            const ai = data.aiInsights;
+            document.getElementById('aiInsights').innerHTML = `
+                <div class="flex items-center justify-between mb-6 flex-wrap gap-3"><div class="flex items-center gap-3"><i class="fas fa-brain text-blue-500 text-2xl"></i><h3 class="text-xl font-semibold">AI-Powered Hiring Insights</h3><span class="text-xs bg-gray-800 px-3 py-1 rounded-full">Recruiter Intelligence</span></div><div class="text-base font-semibold ${ai.wouldHire.includes('Yes') ? 'text-green-400' : 'text-yellow-400'}">${ai.wouldHire}</div></div>
+                <p class="text-gray-300 text-base mb-6">${escapeHtml(ai.summary)}</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6"><div class="bg-gray-900 rounded-xl p-5"><p class="text-base font-semibold mb-3 text-green-400"><i class="fas fa-star mr-2"></i>Strengths / Assets</p><ul class="space-y-2 text-gray-300">${ai.strengths.map(s => `<li class="flex items-start gap-2"><i class="fas fa-check-circle text-green-500 mt-0.5"></i> <span>${escapeHtml(s)}</span></li>`).join('')}</ul></div><div class="bg-gray-900 rounded-xl p-5"><p class="text-base font-semibold mb-3 text-yellow-400"><i class="fas fa-exclamation-triangle mr-2"></i>Areas for Improvement</p><ul class="space-y-2 text-gray-300">${ai.weaknesses.map(w => `<li class="flex items-start gap-2"><i class="fas fa-circle text-yellow-500 mt-1 text-xs"></i> <span>${escapeHtml(w)}</span></li>`).join('')}</ul></div></div>
+                <div class="grid grid-cols-2 gap-5 pt-4 border-t border-gray-800"><div><p class="text-sm text-gray-500 mb-1">Estimated Experience Level</p><p class="text-lg font-semibold">${ai.experienceLevel}</p></div><div><p class="text-sm text-gray-500 mb-1">Best Role Fit</p><p class="text-lg font-semibold">${escapeHtml(ai.bestRole)}</p></div></div>
+                <div class="mt-4 pt-4 border-t border-gray-800"><p class="text-base text-blue-400"><i class="fas fa-lightbulb mr-2"></i> ${escapeHtml(ai.uniqueInsight)}</p></div>
+            `;
+        }
+        
+        function renderInterviewQuestions(data) {
+            document.getElementById('interviewQuestions').innerHTML = `
+                <div class="flex items-center gap-3 mb-6"><i class="fas fa-microphone-alt text-blue-500 text-2xl"></i><h3 class="text-xl font-semibold">Personalized Interview Questions</h3><span class="text-xs bg-gray-800 px-3 py-1 rounded-full">Based on Their Code</span></div>
+                <ul class="space-y-4">${data.interviewQuestions.map((q, i) => `<li class="flex gap-4"><span class="text-blue-500 font-bold text-lg min-w-[32px]">${i+1}.</span><span class="text-gray-300 text-base">${escapeHtml(q)}</span></li>`).join('')}</ul>
+                <p class="text-xs text-gray-500 mt-5 pt-3 border-t border-gray-800"><i class="fas fa-github mr-1"></i> Questions generated from ${data.user.public_repos} actual repositories and ${data.topLanguage} expertise</p>
+            `;
+        }
+        
+        function renderRepositories(data) {
+            if (!data.repos || data.repos.length === 0) {
+                document.getElementById('reposSection').innerHTML = `<h3 class="text-xl font-semibold mb-4"><i class="fas fa-code-branch text-blue-500 mr-2"></i>Top Repositories</h3><p class="text-gray-400">No repositories found</p>`;
+                return;
+            }
+            document.getElementById('reposSection').innerHTML = `<h3 class="text-xl font-semibold mb-5"><i class="fas fa-code-branch text-blue-500 mr-2"></i>Top Repositories (by stars)</h3><div class="space-y-4">${data.repos.map(repo => `<div class="border-b border-gray-800 pb-4 last:border-0 hover:bg-gray-900/30 transition p-3 rounded-lg"><div class="flex justify-between items-start flex-wrap gap-3"><div class="flex-1"><a href="${repo.html_url}" target="_blank" class="text-lg font-medium text-blue-400 hover:text-blue-300">${escapeHtml(repo.name)}</a><p class="text-gray-400 text-sm mt-1">${escapeHtml(repo.description || 'No description provided')}</p></div><div class="flex gap-4 text-sm text-gray-500"><span><i class="fas fa-star text-yellow-500 mr-1"></i> ${repo.stargazers_count}</span><span><i class="fas fa-code-fork mr-1"></i> ${repo.forks_count}</span><span><i class="fas fa-circle text-blue-500 text-xs mr-1"></i> ${repo.language || 'N/A'}</span></div></div></div>`).join('')}</div>`;
+        }
+        
+        function renderCompareProfiles(dataA, dataB) {
+            document.getElementById('compareContainer').innerHTML = `
+                ${renderCompareCard(dataA, 'A')}
+                ${renderCompareCard(dataB, 'B')}
+            `;
+        }
+        
+        function renderCompareCard(data, label) {
+            const user = data.user;
+            const bgColor = label === 'A' ? 'border-blue-500' : 'border-purple-500';
+            const textColor = label === 'A' ? 'text-blue-400' : 'text-purple-400';
+            return `
+                <div class="card p-6 border-t-4 ${bgColor}">
+                    <div class="flex items-center gap-5 mb-5"><img src="${user.avatar_url}" class="w-20 h-20 rounded-full border-2 ${bgColor}" alt="${user.login}"><div><h2 class="text-2xl font-bold">${escapeHtml(user.name || user.login)}</h2><p class="text-gray-400">@${user.login}</p></div></div>
+                    <div class="grid grid-cols-3 gap-4 text-center mb-5"><div><div class="text-2xl font-bold ${textColor}">${user.public_repos}</div><div class="text-xs text-gray-500">Repos</div></div><div><div class="text-2xl font-bold ${textColor}">${user.followers}</div><div class="text-xs text-gray-500">Followers</div></div><div><div class="text-2xl font-bold ${textColor}">${data.totalStars}</div><div class="text-xs text-gray-500">Stars</div></div></div>
+                    <div class="mt-3"><div class="flex justify-between text-sm mb-2"><span>Ranking Percentile</span><span class="font-bold ${textColor}">${data.overallPercentile}%</span></div><div class="w-full bg-gray-800 rounded-full h-2"><div class="bg-${label === 'A' ? 'blue' : 'purple'}-500 h-2 rounded-full" style="width: ${data.overallPercentile}%"></div></div></div>
+                    <div class="mt-3"><div class="flex justify-between text-sm mb-2"><span>Activity Score</span><span>${data.activityScore}%</span></div><div class="w-full bg-gray-800 rounded-full h-2"><div class="bg-yellow-500 h-2 rounded-full" style="width: ${data.activityScore}%"></div></div></div>
+                    <a href="${user.html_url}" target="_blank" class="block mt-5 text-center ${textColor} hover:underline text-sm"><i class="fab fa-github mr-1"></i> View Profile →</a>
+                </div>
+            `;
+        }
+        
+        function renderCompareInsights(dataA, dataB) {
+            const winner = dataA.overallPercentile > dataB.overallPercentile ? 'Developer A' : dataB.overallPercentile > dataA.overallPercentile ? 'Developer B' : 'Tie';
+            const diff = Math.abs(dataA.overallPercentile - dataB.overallPercentile);
+            
+            document.getElementById('compareInsights').innerHTML = `
+                <h3 class="text-xl font-semibold mb-5 flex items-center gap-2"><i class="fas fa-chart-line text-blue-500"></i> Comparison Analysis</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-5">
+                    <div class="bg-gray-900 rounded-xl p-4 text-center"><div class="text-2xl font-bold text-blue-400">${dataA.topLanguage}</div><div class="text-sm text-gray-500 mt-1">Developer A's Main Language</div></div>
+                    <div class="bg-gray-900 rounded-xl p-4 text-center"><div class="text-2xl font-bold text-purple-400">${dataB.topLanguage}</div><div class="text-sm text-gray-500 mt-1">Developer B's Main Language</div></div>
+                    <div class="bg-gray-900 rounded-xl p-4 text-center"><div class="text-xl font-bold ${dataA.overallPercentile > dataB.overallPercentile ? 'text-green-400' : 'text-yellow-400'}">${winner} wins by ${diff}%</div><div class="text-sm text-gray-500 mt-1">Overall Ranking Comparison</div></div>
+                </div>
+                <p class="text-gray-300 text-base">${winner} has a stronger overall GitHub presence based on followers, repositories, and star counts. ${winner === 'Tie' ? 'Both developers show similar engagement levels.' : ''}</p>
+            `;
+        }
+        
+        function escapeHtml(str) { if (!str) return ''; return String(str).replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;'); }
+        function updateLoadingText(text) { loadingText.textContent = text; }
+        function showLoading(show) { loadingOverlay.style.display = show ? 'flex' : 'none'; }
+        
+        singleModeTab.classList.add('tab-active');
+    </script>
+</body>
+</html>
